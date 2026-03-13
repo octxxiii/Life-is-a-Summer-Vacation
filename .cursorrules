@@ -1,0 +1,250 @@
+# ===================================================
+# .cursorrules - 인생은 여름방학 (Life is a Summer Vacation)
+# ===================================================
+# This file is the single source of truth for Cursor Agent.
+# Every code generation, refactoring, and review MUST comply with these rules.
+
+# ───────────────────────────────────────────────────
+# PROJECT IDENTITY
+# ───────────────────────────────────────────────────
+# App: 인생은 여름방학 (Life is a Summer Vacation)
+# Type: Pomodoro Timer + 8-bit Bug Collection Gamification
+# Design: Retro Game Boy aesthetic (pixel art, D-Pad controls, chiptune)
+# Monetization: Paid app ($2.99-$4.99), zero server cost
+# Architecture: 100% Offline-first, Local DB only
+# Platforms: iOS 16.1+ (Live Activities), Android API 26+
+
+# ───────────────────────────────────────────────────
+# LANGUAGE & FRAMEWORK
+# ───────────────────────────────────────────────────
+# - Flutter 3.x with Dart 3.x (null-safety enforced)
+# - All code comments and documentation in English
+# - All user-facing UI strings in Korean (한국어)
+# - Prefer const constructors wherever possible
+# - Max line length: 80 characters
+# - Use trailing commas for all multi-line parameter lists
+
+# ───────────────────────────────────────────────────
+# ARCHITECTURE PATTERN
+# ───────────────────────────────────────────────────
+# Clean Architecture + Feature-First hybrid structure:
+#
+#   lib/
+#   ├── app/           (router, theme, global config)
+#   ├── core/          (database, services, constants, utils)
+#   ├── features/      (feature modules)
+#   │   └── {feature}/
+#   │       ├── domain/         (entities, value objects, rules)
+#   │       ├── application/    (notifiers, use cases)
+#   │       ├── data/           (repositories, data sources)
+#   │       └── presentation/   (screens, widgets)
+#   └── shared/        (common widgets, extensions)
+#
+# Rules:
+# - Domain layer has ZERO dependencies on Flutter or external packages
+# - Data layer implements repository interfaces defined in domain
+# - Presentation layer only depends on application layer via Riverpod
+# - Cross-feature communication goes through Riverpod providers, never direct imports
+# - Each feature has an index.dart barrel file for public exports
+
+# ───────────────────────────────────────────────────
+# STATE MANAGEMENT: Riverpod 2.x (Code Generation)
+# ───────────────────────────────────────────────────
+# - ALWAYS use @riverpod annotation (code-gen), NEVER manual Provider()
+# - Notifier naming: {Feature}Notifier (e.g., TimerNotifier, EvolutionNotifier)
+# - Provider naming: {feature}Provider (auto-generated, camelCase)
+# - Use ref.watch() in build methods for reactive UI
+# - Use ref.read() ONLY inside callbacks (onPressed, onTap, etc.)
+# - NEVER use ref.read() inside build() methods
+# - Use AsyncNotifier for any operation involving DB or async I/O
+# - Use Notifier for synchronous in-memory state
+# - Keep providers focused: 1 provider = 1 single responsibility
+# - Provider families for parameterized queries (e.g., grassMapProvider(year, month))
+#
+# Code generation command:
+#   dart run build_runner build --delete-conflicting-outputs
+
+# ───────────────────────────────────────────────────
+# LOCAL DATABASE: Isar 3.x
+# ───────────────────────────────────────────────────
+# - Collections annotated with @Collection()
+# - All DB queries go through Repository classes (never direct in widgets/notifiers)
+# - Repository methods return domain entities, not Isar objects
+# - Index frequently queried fields:
+#     Session: [date], [status]
+#     CapturedBug: [rarity], [speciesId]
+# - Use Isar's built-in .where() clauses for filtering
+# - Run heavy aggregate queries in Isar isolates
+# - DB initialization is a Riverpod provider (isarProvider)
+#
+# Schema:
+#   Session: id, startedAt, endedAt, baseDurationMin, actualDurationMin,
+#            overtimeMin, status(enum), capturedBugId, date(String YYYY-MM-DD)
+#   CapturedBug: id, speciesId, displayName, rarity(enum), evolutionStage(enum),
+#                spriteKey, overtimeMinutes, caughtAt, sessionId
+#   User: id(=1), nickname, totalFocusMinutes, totalBugsCaught,
+#         currentStreak, longestStreak, createdAt, settings(embedded)
+
+# ───────────────────────────────────────────────────
+# FILE NAMING CONVENTIONS
+# ───────────────────────────────────────────────────
+# - snake_case for ALL Dart files
+# - Widget files:      {name}_widget.dart     (e.g., bug_sprite_widget.dart)
+# - Screen files:      {name}_screen.dart     (e.g., timer_screen.dart)
+# - Notifier files:    {name}_notifier.dart   (e.g., timer_notifier.dart)
+# - Entity files:      {name}_entity.dart     (e.g., session_entity.dart)
+# - Repository files:  {name}_repository.dart (e.g., session_repository.dart)
+# - State files:       {name}_state.dart      (e.g., timer_state.dart)
+# - Config files:      {name}_config.dart     (e.g., evolution_config.dart)
+#
+# Import order (enforced):
+#   1. dart:* (core libraries)
+#   2. package:* (external packages)
+#   3. Relative imports (project files)
+# Separate each group with a blank line.
+
+# ───────────────────────────────────────────────────
+# IMMUTABILITY & DATA CLASSES
+# ───────────────────────────────────────────────────
+# - All domain entities MUST be immutable
+# - Use @freezed annotation for state classes
+# - NEVER mutate state directly; always emit new state via state = state.copyWith()
+# - Enums for fixed categories: TimerPhase, EvolutionStage, Rarity, SessionStatus
+# - Use sealed classes for complex state variants where appropriate
+
+# ───────────────────────────────────────────────────
+# 8-BIT PIXEL ART UI RULES
+# ───────────────────────────────────────────────────
+# Visual Style:
+# - Primary font: 'PixelFont' (assets/fonts/pixel_font.ttf)
+# - Color palette: Game Boy-inspired greens OR modern retro dark palette
+# - All sprites: 16x16 or 32x32 px, PNG with transparency
+# - FilterQuality.none on ALL image/sprite rendering (preserves pixel sharpness)
+# - No rounded corners > 4px; prefer sharp/rectangular shapes
+# - Avoid Material Design widgets where they conflict with retro aesthetic
+#
+# Sprite Rendering:
+# - Use CustomPainter + sprite sheet atlas for bug/grass sprites
+# - Use sprite_sheet_parser.dart utility for frame extraction
+# - Animations: frame-based (4-8 frames per cycle, 8-12 FPS)
+# - NEVER use Image.asset() for animated sprites (use CustomPainter)
+#
+# Controls:
+# - D-Pad (GameboyDpad widget): navigation between screens
+# - A button: primary action (start/stop timer)
+# - B button: cancel/back
+# - Haptic feedback on EVERY button press: HapticFeedback.lightImpact()
+# - Evolution events: HapticFeedback.heavyImpact()
+#
+# Timer Display:
+# - Monospace pixel font for countdown digits
+# - Format: MM:SS with leading zeros (e.g., 24:07)
+# - Overtime: +MM:SS in accent/red color with pulsing animation
+#
+# Screen Transitions:
+# - Pixel dissolve or horizontal slide (no Material page transitions)
+# - Keep transitions short (200-300ms)
+
+# ───────────────────────────────────────────────────
+# BACKGROUND TIMER ARCHITECTURE (CRITICAL)
+# ───────────────────────────────────────────────────
+# CORE PRINCIPLE: NEVER use Dart Timer/Stream for actual time tracking.
+# Real elapsed time = DateTime.now().toUtc() - session.startedAt
+#
+# Dart's Stream.periodic is ONLY for UI refresh ticks (1 second interval).
+# The tick handler recalculates from epoch every time. Example:
+#   void _tick() {
+#     final elapsed = DateTime.now().toUtc().difference(session.startedAt);
+#     final remaining = max(Duration.zero, baseDuration - elapsed);
+#     final overtime = max(Duration.zero, elapsed - baseDuration);
+#     state = state.copyWith(elapsed: elapsed, remaining: remaining, overtime: overtime);
+#   }
+#
+# Persistence:
+# - Store startedAt as UTC epoch milliseconds in BOTH:
+#   1. Isar DB (Session.startedAt)
+#   2. SharedPreferences ('active_session_epoch') as native backup
+# - On app resume: query DB for active session, recalculate from epoch
+# - On app cold start: same recovery logic
+#
+# iOS Native Layer:
+# - Layer 1: Live Activity (ActivityKit) - shows countdown on lock screen + Dynamic Island
+#   * Use ClosedRange<Date> timer for automatic countdown (no frequent updates needed)
+#   * ContentState updates ONLY on evolution stage changes (budget-limited)
+# - Layer 2: UNUserNotificationCenter - schedule local notification at 25min mark
+# - Layer 3: BGTaskScheduler - extreme recovery fallback
+#
+# Android Native Layer:
+# - Layer 1: Foreground Service (START_STICKY) - survives app kill
+#   * Ongoing Notification with custom RemoteViews layout
+#   * 1-second interval notification text update
+# - Layer 2: AlarmManager.setExactAndAllowWhileIdle() for 25min alarm
+# - Layer 3: SharedPreferences epoch backup for recovery
+#
+# Method Channel: 'com.app.lisv/timer'
+#   Dart → Native: startTimer, stopTimer, updateEvolution, getTimerState
+#   Native → Dart: onTimerComplete
+#   Payload: Map<String, dynamic> with primitive types only
+#   ALWAYS wrap in try-catch for PlatformException
+
+# ───────────────────────────────────────────────────
+# EVOLUTION ALGORITHM
+# ───────────────────────────────────────────────────
+# Overtime thresholds (minutes after 25min base):
+#   egg:   0 min (base completion reward)
+#   larva: +5 min cumulative
+#   pupa:  +15 min cumulative
+#   adult: +25 min cumulative → triggers rarity determination
+#
+# Rarity determination (weighted random):
+#   Tier by overtime bracket → base weights → streak bonus → roll
+#   Overtime 25-34min: Common 60%, Uncommon 25%, Rare 10%, Epic 4%, Legendary 1%
+#   Overtime 35-44min: Common 35%, Uncommon 30%, Rare 20%, Epic 10%, Legendary 5%
+#   Overtime 45-59min: Common 15%, Uncommon 25%, Rare 30%, Epic 20%, Legendary 10%
+#   Overtime 60+min:   Common 5%,  Uncommon 15%, Rare 25%, Epic 30%, Legendary 25%
+#
+# Streak bonus: if currentStreak >= 7 days, Rare+ probabilities x1.5
+# Species selection: 70% chance to pick undiscovered species from rarity pool
+# Overtime cap: 120 minutes maximum (beyond = same as 60+ tier)
+# Safety: 25min base always grants at least an Egg (never empty-handed)
+# Abandon: < 25min = session marked 'abandoned', no bug captured
+
+# ───────────────────────────────────────────────────
+# CLOUD BACKUP (Zero Server Cost)
+# ───────────────────────────────────────────────────
+# iOS: iCloud Document Container (NSUbiquitousKeyValueStore for metadata)
+# Android: Google Drive App Data Folder (invisible to user in Drive UI)
+# Strategy: Export/import entire Isar DB file
+# Trigger: Manual (settings screen button), NOT automatic
+# Conflict resolution: Last-write-wins with timestamp comparison
+
+# ───────────────────────────────────────────────────
+# TESTING
+# ───────────────────────────────────────────────────
+# Test file location: test/{feature_name}/{file}_test.dart
+# Required unit tests:
+#   - evolution_rules_test.dart: rarity distribution validation (1000+ iterations)
+#   - timer_notifier_test.dart: epoch calculation, background recovery
+#   - session_repository_test.dart: CRUD operations with in-memory Isar
+# Mock strategy: Isar in-memory instance for DB tests
+# Use fakeAsync for timer-related tests
+
+# ───────────────────────────────────────────────────
+# ERROR HANDLING
+# ───────────────────────────────────────────────────
+# - Use Result<T, E> pattern (or AsyncValue from Riverpod) for failable operations
+# - Native bridge: try-catch with fallback to epoch recalculation
+# - DB errors: show retro-styled pixel dialog, log error, never crash silently
+# - NEVER use print() for debugging; use a Logger utility
+
+# ───────────────────────────────────────────────────
+# CURSOR AGENT INSTRUCTIONS
+# ───────────────────────────────────────────────────
+# When generating code for this project:
+# 1. Always check this file before writing any code
+# 2. Follow the Phase order: 1→2→3→4→5→6 (dependencies exist)
+# 3. Run `dart run build_runner build` after creating @riverpod/@freezed/@Collection files
+# 4. Verify FilterQuality.none on every image/sprite rendering
+# 5. Never create a Dart Timer for time tracking (always use epoch calculation)
+# 6. Test evolution rarity distribution with statistical validation
+# 7. Keep native code (Swift/Kotlin) minimal - only what Flutter can't do
